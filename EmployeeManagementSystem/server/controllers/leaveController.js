@@ -1,5 +1,6 @@
 
 
+import { inngest } from "../inngest/index.js";
 import Employee from "../models/Employee.js";
 import LeaveApplication from "../models/LeaveApplication.js";
 //Create leave
@@ -29,12 +30,16 @@ export const createLeave = async (req, res) => {
         const leaveApplication = await LeaveApplication.create({
             employeeId: employee._id,
             leaveType,
-            startDate,
-            endDate,
+            startDate: new Date(startDate),
+            endDate: new Date(endDate),
             reason,
-            status: "Pending"
+            status: "PENDING"
         });
-        res.json({success: true, data: leaveApplication });
+        await inngest.send({
+            name: "leave/pending",
+            data: {leaveApplicationId: leaveApplication._id}
+        });
+        return res.json({success: true, data: leaveApplication });
     } catch (error) {
         return res.status(500).json({ error: "Failed to create leave application" });
     }
@@ -87,7 +92,11 @@ export const updateLeaveStatus = async (req, res) => {
         if(!["APPROVED", "REJECTED", "PENDING"].includes(status)){
             return res.status(400).json({error: "Invalid Status"})
         }
-        const leave = await LeaveApplication.findByIdAndUpdate(req.paprams.id, {status}, {returnDocument: "after"})
+        const leave = await LeaveApplication.findByIdAndUpdate(req.params.id, {status}, {returnDocument: "after"})
+        await inngest.send({
+            name: "leave/status-updated",
+            data: {leaveApplicationId: leave._id, status}
+        });
         return res.json({success: true, data: leave})
     }catch(error){
          return res.status(500).json({ error: "Failed" });
