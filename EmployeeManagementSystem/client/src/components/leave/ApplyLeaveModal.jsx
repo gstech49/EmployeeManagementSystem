@@ -1,5 +1,7 @@
 import { CalendarDays, FileText, Loader2, Send, X } from 'lucide-react'
 import React, { useState } from 'react'
+import {toast} from 'react-hot-toast'
+import api from '../../api/axios'
 
 const ApplyLeaveModal = ({open, onClose, onSuccess}) => {
     const [loading, setLoading] = useState(false)
@@ -9,6 +11,18 @@ const ApplyLeaveModal = ({open, onClose, onSuccess}) => {
     const minDate = today.toISOString().split('T')[0]
     const handleSubmit = async (e) => {
         e.preventDefault()
+        setLoading(true)
+        const formData = new FormData(e.target)
+        const data = Object.fromEntries(formData.entries())
+        try {
+           await api.post('/leave', data)
+              onSuccess()
+              onClose()
+        } catch (err) {
+            toast.error(err.response?.data?.error || err?.message)
+        } finally {
+            setLoading(false)
+        }
     }
     if(!open) return null
 
@@ -36,10 +50,10 @@ const ApplyLeaveModal = ({open, onClose, onSuccess}) => {
                         <FileText className='w-4 h-4 text-slate-400'/>
                         <span className='text-sm font-medium text-slate-700'>Leave Type</span>
                     </label>
-                    <select name='type' required className='border border-slate-300 rounded-lg py-2 px-3 focus:outline-none focus:ring-2 focus:ring-blue-500'>
-                        <option>Annual Leave</option>
-                        <option>Sick Leave</option>
-                        <option>Personal Leave</option>
+                    <select name='leaveType' required className='border border-slate-300 rounded-lg py-2 px-3 focus:outline-none focus:ring-2 focus:ring-blue-500'>
+                        <option value="ANNUAL" >Annual Leave</option>
+                        <option value="SICK">Sick Leave</option>
+                        <option value="CASUAL">Casual Leave</option>
                     </select>
                 </div>
 

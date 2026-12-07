@@ -3,17 +3,25 @@ import {dummyEmployeeData, dummyPayslipData} from "../assets/assets"
 import {Loader} from "lucide-react"
 import PayslipList from "../components/payslip/PayslipList"
 import GeneratePayslipForm from "../components/payslip/GeneratePayslipForm"
+import { useAuth } from "../context/AuthContext"
+import toast from "react-hot-toast"
+import api from "../api/axios"
 
 const Payslip = () => {
   const [payslip, setPayslip] = useState([])
   const [employees, setEmployees] = useState([])
   const [loading, setLoading] = useState(true)
-  const isAdmin = true
+  const { user } = useAuth()
+  const isAdmin = user?.role === "ADMIN"
   const fetchPayslip = useCallback(async()=>{
-    setPayslip(dummyPayslipData)
-    setTimeout(()=>{
+    try{
+      const response = await api.get("/payslips")
+      setPayslip(response.data.data || [])
+    }catch(error){
+      toast.error(error?.response?.data?.error || error?.message)
+    }finally{
       setLoading(false)
-    },1000)
+    }
   },[])
 
   useEffect(()=>{
@@ -21,8 +29,12 @@ const Payslip = () => {
   },[fetchPayslip])
 
   useEffect(()=>{
-    if(isAdmin) setEmployees(dummyEmployeeData)
-  },[isAdmin])
+    // if(isAdmin) setEmployees(dummyEmployeeData)
+    if(isAdmin)
+       api.get("/employees").then((response) => setEmployees(response.data.filter((emp) => 
+      !emp.isDeleted))).catch((error) => {})
+    }
+  ,[isAdmin])
 
   if(loading) return <Loader/>
 

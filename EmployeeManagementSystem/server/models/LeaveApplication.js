@@ -8,7 +8,7 @@ const leaveApplicationSchema = new mongoose.Schema({
     },
     leaveType: {
         type: String,
-        enum: ['Sick Leave', 'Casual Leave', 'Earned Leave', 'Maternity Leave', 'Paternity Leave'],
+        enum: ['SICK', 'CASUAL', 'ANNUAL'],
         required: true,
     },
     startDate: {
@@ -25,8 +25,8 @@ const leaveApplicationSchema = new mongoose.Schema({
     },
     status: {
         type: String,
-        enum: ['Pending', 'Approved', 'Rejected'],
-        default: 'Pending',
+        enum: ['PENDING', 'APPROVED', 'REJECTED'],
+        default: 'PENDING',
     }
 }, { timestamps: true });
 const LeaveApplication = mongoose.models.LeaveApplication || mongoose.model('LeaveApplication', leaveApplicationSchema);

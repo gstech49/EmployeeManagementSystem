@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useState } from "react"
-import {dummyEmployeeData, DEPARTMENTS} from "../assets/assets"
+import {DEPARTMENTS} from "../assets/assets"
 import {Plus, Search, X} from "lucide-react"
 import EmployeeCard from "../components/EmployeeCard"
 import EmployeeForm from "../components/EmployeeForm"
-
+import api from "../api/axios"
+import toast from "react-hot-toast";
 
 const Employees = () => {
   const [employees, setEmployees] = useState([])
@@ -14,13 +15,15 @@ const Employees = () => {
   const[showCreateModal, setShowCreateModal] = useState(false)
   
   const fetchEmployees = useCallback(async() => {
-    setLoading(true)
-    setEmployees(dummyEmployeeData.filter((emp)=>(selectedDept ? 
-      emp.department === selectedDept : emp)))
-    setTimeout(()=>{
+     try{
+      const url = selectedDept ? `/employees?department=${selectedDept}` : "/employees"
+      const res = await api.get(url)
+      setEmployees(res.data)
+     }catch(error){
+      toast.error(error.response?.data?.error || error.message);
+     }finally{
       setLoading(false)
-    },1000)
-
+     }
   },[selectedDept])
 
   useEffect(()=>{
@@ -46,8 +49,7 @@ const Employees = () => {
        {/*----Search bar----*/}
        <div className="flex flex-col sm:flex-row gap-3 mb-6">
         <div className="relative flex-1">
-          <Search className="absolute left-3.5 top-1/2 transform-translate-y-1/2 
-                      text-slate-400 w-4 h-4"/>
+         <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 w-4 h-4" />
           <input placeholder="Search employees..." className="w-full pl-10!" onChange={(e)=>
             setSearch(e.target.value)} value={search}/>
         </div>

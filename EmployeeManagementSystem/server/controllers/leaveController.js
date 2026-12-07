@@ -51,10 +51,12 @@ export const getLeaves = async (req, res) => {
     try {
         const session = req.session;
         const isAdmin = session.role === "ADMIN";
-        if(!isAdmin){
+        if(isAdmin){
             const status = req.query.status;
             const where = status ? { status } : {};
-            const leaves = (await LeaveApplication.find(where).populate('employeeId')).Sort({createdAt: -1});
+            const leaves = await LeaveApplication.find(where)
+                            .populate('employeeId')
+                            .sort({createdAt: -1});
             const data = leaves.map((l)=>{
                 const obj = l.toObject();
                 return{
@@ -80,6 +82,7 @@ export const getLeaves = async (req, res) => {
             });
         }
     } catch (error) {
+        console.error("Get leaves error:", error);
         return res.status(500).json({ error: "Failed to fetch leave applications" });
     }
 };

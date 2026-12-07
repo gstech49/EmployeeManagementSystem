@@ -1,11 +1,27 @@
 import { Loader2, LockIcon, X } from 'lucide-react'
 import React, { useState } from 'react'
+import api from '../api/axios'
 
 const ChangePasswordModal = ({open, onClose}) => {
     const [loading, setLoading] = useState(false)
     const [message, setMessage] = useState({type: "", text: ""})
     const handleSubmit = async(e) => {
         e.preventDefault()
+        setLoading(true)
+        setMessage({type: "", text: ""})
+        const formData = new FormData(e.currentTarget)
+        const currentPassword = formData.get("currentPassword")
+        const newPassword = formData.get("newPassword")
+        try{
+            const { data } = await api.post("/auth/change-password", { currentPassword, newPassword })
+            if (!data.success) throw new Error(data.message || data.error || "Something went wrong")
+            setMessage({ type: "success", text: "Password updated successfully" })
+            e.target.reset()
+        }catch(error){
+            setMessage({type: "error", text: error?.response?.data?.error || error?.response?.data?.message || error?.message})  }
+            finally{
+            setLoading(false)
+        }
     }
     if(!open) return null
   return (
@@ -23,7 +39,7 @@ const ChangePasswordModal = ({open, onClose}) => {
             <form className='p-6 space-y-5' onSubmit={handleSubmit}>
                 {message.text && (
                     <div className={`p-3 rounded-xl text-sm flex items-start gap-3 
-                    ${message.type === "sucess" ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
+                    ${message.type === "success" ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
                         : "bg-rose-50 text-rose-700 border border-rose-200"
                     }`}>
                         <div className={`w-1.5 h-1.5 rounded-full mt-1.5 shrink-0 

@@ -2,14 +2,37 @@ import React, { useState } from 'react'
 import {useNavigate} from 'react-router-dom'
 import { DEPARTMENTS } from '../assets/assets'
 import { Loader2Icon } from 'lucide-react'
+import { toast } from 'react-hot-toast'
+import api from '../api/axios';
 
 const EmployeeForm = ({initialData, onSuccess, onCancel}) => {
     const navigate = useNavigate()
     const [loading, setLoading] = useState(false)
     const isEditMode = !!initialData;
-    const handleSubmit = async(e) => {
-        e.preventDefault()
+
+    const handleSubmit = async (e) => {
+    e.preventDefault();
+    setLoading(true);
+
+    const formData = new FormData(e.currentTarget);
+    if (isEditMode && !formData.get("password")) {
+        formData.delete("password");
     }
+    const payload = Object.fromEntries(formData);
+
+    try {
+        if (isEditMode) {
+        await api.put(`/employees/${initialData.id}`, payload);
+        } else {
+        await api.post("/employees", payload);
+        }
+        onSuccess ? onSuccess() : navigate("/employees");
+    } catch (err) {
+        toast.error(err.response?.data?.error || err.message);
+    } finally {
+        setLoading(false);
+    }
+    };
   return (
     <form onSubmit={handleSubmit} className='space-y-6 max-w-3xl animate-fade-in'>
         {/*Personal Information*/}
@@ -37,7 +60,7 @@ const EmployeeForm = ({initialData, onSuccess, onCancel}) => {
                 </div>
                 <div className='sm:col-span-2'>
                     <label className="block mb-2">Bio (Optional)</label>
-                    <textarea name="bio" required defaultValue={initialData?.bio} rows={3}
+                    <textarea name="bio" defaultValue={initialData?.bio} rows={3}
                     className='resize-none' placeholder='Brief Description...'/>
                 </div>           
             </div>
