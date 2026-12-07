@@ -1,5 +1,6 @@
 import { Loader2, Save, User } from 'lucide-react'
 import React, { useState } from 'react'
+import api from '../api/axios'
 
 const ProfileForm = ({initialData, onSuccess}) => {
     const [loading, setLoading] = useState(false)
@@ -7,6 +8,20 @@ const ProfileForm = ({initialData, onSuccess}) => {
     const [message, setMessage] = useState("")
     const handleSubmit = async(e) => {
         e.preventDefault()
+        setLoading(true)
+        setError("")
+        setMessage("")
+        const formData = new FormData(e.currentTarget)
+        try{
+            const bio = new FormData(e.currentTarget).get("bio")
+            await api.put("/profile", { bio })
+            setMessage("Profile updated successfully")
+            onSuccess?.()
+        }catch(error){
+            setError(error?.response?.data?.message || error?.message)
+        }finally{
+            setLoading(false)
+        }
     }
   return (
     <form onSubmit={handleSubmit} className='card p-5 sm:p-6 mb-6'>

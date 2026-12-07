@@ -2,13 +2,18 @@ import { useState } from 'react'
 import { getDayTypeDisplay, getWorkingHoursDisplay } from '../../assets/assets'
 import {format} from 'date-fns'
 import {Loader2, Check, X} from 'lucide-react'
+import api from "../../api/axios";
+import { toast } from 'react-hot-toast'
 
 const LeaveHistory = ({leave, isAdmin, onUpdate}) => {
   const [processing, setProcessing] = useState(null)
   const handleUpdateStatus = async (id, status) => {
     setProcessing(id)
     try {
-      await onUpdate(id, status)
+      await api.patch(`/leave/${id}`, { status })
+      onUpdate(id, status)
+    } catch (error) {
+      toast.error(error?.response?.data?.error || error?.message);
     } finally {
       setProcessing(null)
     }
@@ -42,7 +47,7 @@ const LeaveHistory = ({leave, isAdmin, onUpdate}) => {
                         )}
                         
                         <td>
-                          <span className='badge bg-slate-100 text-slate-600'>{leaves.type}</span>
+                          <span className='badge bg-slate-100 text-slate-600'>{leaves.leaveType}</span>
                         </td>
                         <td className='text-xs text-slate-500'>
                           {format(new Date(leaves.startDate), 'MMM dd, yyyy')} - {format(new Date(leaves.endDate), 'MMM dd, yyyy')}

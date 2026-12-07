@@ -6,24 +6,32 @@ import User from "../models/User.js";
 
 //GET /api/employees
 export const getEmployees = async (req, res) => {
+     console.log("getEmployees hit, query:", req.query);
     try {
         const { department } = req.query;
-        const where = {}
+        const where = {  };
         if (department) {
             where.department = department;
         }
-        const employees = (await Employee.find((where))).toSorted({createdAt: -1}).populate('userId', 'email role').lean();
+
+        const employees = await Employee.find(where)
+            .sort({ createdAt: -1 })
+            .populate("userId", "email role")
+            .lean();
+
         const result = employees.map((emp) => ({
-           ...emp, 
-           id: emp._id.toString(),
-           user: emp.userId ? { email: emp.userId.email, role: emp.userId.role } : null
-      
+            ...emp,
+            id: emp._id.toString(),
+            user: emp.userId
+                ? { email: emp.userId.email, role: emp.userId.role }
+                : null,
         }));
-        return res.json(result);   
+        return res.json(result);
     } catch (error) {
+        console.error("Error fetching employees:", error);
         return res.status(500).json({ error: "Failed to fetch employees" });
     }
-}
+};
 
 //GET /api/employees/:id
 export const getEmployeeById = async (req, res) => {
@@ -51,6 +59,7 @@ export const getEmployeeById = async (req, res) => {
 
 //POST /api/employees
 export const createEmployee = async (req, res) => {
+    console.log("createEmployee hit, body:", req.body);
     try {
         const {firstName, lastName, email, phone, position, department, basicSalary, allowances, deductions, joinDate, password, role, bio} = req.body;
         if (!firstName || !lastName || !email || !password ) {
@@ -94,6 +103,7 @@ export const updateEmployee = async (req, res) => {
         const {id} = req.params;
         const {firstName, lastName, email, phone, position, department, basicSalary, allowances, deductions,
              password, role, bio, employmentStatus} = req.body;
+        console.log("updateEmployee hit, id:", id, "body:", req.body);
         const employee = await Employee.findById(id);
         if (!employee) {
             return res.status(404).json({ error: 'Employee not found' });

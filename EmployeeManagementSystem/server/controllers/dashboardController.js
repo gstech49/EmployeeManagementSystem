@@ -9,25 +9,26 @@ import Payslip from "../models/Payslip.js";
 export const getDashboard = async (req, res) => {
   try {
     const session = req.session;
-    if(session.role === "ADMIN") {
-       const [totalEmployees, totalDepartments, totalProjects] = await Promise.all([
-        Employee.countDocuments({isDeleted: { $ne: true }}),
-        Attendance.countDocuments({
-            date:{
-                $gte: new Date(new Date().setHours(0, 0, 0, 0)),
-                $lt: new Date(new Date().setHours(23, 59, 59, 999))
-            }
-        }),
-        LeaveApplication.countDocuments({status: "PENDING"})
-      ]);
-      return res.json({ 
-        role: "ADMIN",
-        totalEmployees,
-        totalDepartments: DEPARTMENTS.length, // Assuming DEPARTMENTS is defined elsewhere
-        todayAttendance,
-        pendingLeaves
-       });
-    }else{
+   if (session.role === "ADMIN") {
+  const [totalEmployees, todayAttendance, pendingLeaves] = await Promise.all([
+    Employee.countDocuments({ isDeleted: { $ne: true } }),
+    Attendance.countDocuments({
+      date: {
+        $gte: new Date(new Date().setHours(0, 0, 0, 0)),
+        $lt: new Date(new Date().setHours(23, 59, 59, 999)),
+      },
+    }),
+    LeaveApplication.countDocuments({ status: "PENDING" }),
+  ]);
+
+  return res.json({
+    role: "ADMIN",
+    totalEmployees,
+    totalDepartments: DEPARTMENTS.length,
+    todayAttendance,
+    pendingLeaves,
+  });
+}else{
         const employee = await Employee.findOne({userId: session.userId}).lean();
         if(!employee){
             return res.status(404).json({ error: "Employee not found" });

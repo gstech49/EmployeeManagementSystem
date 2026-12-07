@@ -1,22 +1,25 @@
-import { Loader } from "lucide-react"
+import Loading from "../components/Loading"
 import { useEffect, useState, useCallback } from "react"
 import { dummyAttendanceData } from "../assets/assets"
 import AttendanceStats from "../components/attendance/AttendanceStats"
 import CheckInButton from "../components/attendance/CheckInButton"
 import AttendanceHistory from "../components/attendance/AttendanceHistory"
+import api from "../api/axios"
+import toast from "react-hot-toast"
 
 const Attendance = () => {
   const [history, setHistory] = useState([])
   const [loading, setLoading] = useState(false)
   const [isDeleted, setIsDeleted] = useState(false)
   const fetchData = useCallback(async () => {
-    try {
-      setHistory(dummyAttendanceData)
-      setTimeout(() => {
-        setLoading(false)
-      }, 1000)
-    } catch (error) {
-      console.error('Error fetching attendance data:', error)
+    try{
+      const response = await api.get("/attendance")
+      const json = response.data
+      setHistory(json.data || [])
+      if(json.employee?.isDeleted) setIsDeleted(true)
+    }catch(error){
+      toast.error(error.response?.data?.error || error?.message)
+    }finally{
       setLoading(false)
     }
   })
@@ -26,14 +29,14 @@ const Attendance = () => {
     }, [fetchData])
 
     if(loading) {
-      return <Loader />
+      return <Loading />
     }
 
     const today = new Date()
     today.setHours(0, 0, 0, 0)
-    const todayRecords = history.find((r) => {
-      new Date(r.date).toDateString() === today.toDateString()
-    })
+    const todayRecords = history.find(
+      (r) => new Date(r.date).toDateString() === today.toDateString()
+    )
   return (
     <div className="animate-fade-in">
       <div className="page-header">
