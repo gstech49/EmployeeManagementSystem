@@ -160,12 +160,12 @@ const attendanceReminderCron = inngest.createFunction(
     let emailsSent = 0;
     if (absentEmployees.length > 0) {
       emailsSent = await step.run("send-reminder-emails", async () => {
-        const results = await Promise.allSettled(
-          absentEmployees.map((emp) =>
-            sendEmail({
-              to: emp.email,
-              subject: "Absent Reminder, please mark your attendance",
-              body: `<div style="max-width: 600px; font-family: Arial, sans-serif;">
+        const emailPromises = absentEmployees.map((emp) =>
+          //send Email
+          sendEmail({
+            to: emp.email,
+            subject: "Absent Reminder, please mark your attendance",
+            body: `<div style="max-width: 600px; font-family: Arial, sans-serif;">
                 <h2>Hi ${emp.firstName}, 👋</h2>
                 <p style="font-size: 16px;">We noticed you haven't marked your attendance yet today.</p>
                 <p style="font-size: 16px;">The deadline was <strong>11:30 AM</strong> and your attendance is still missing.</p>
@@ -177,20 +177,18 @@ const attendanceReminderCron = inngest.createFunction(
                 <p style="font-size: 16px;"><strong>QuickEMS</strong></p>
               </div>`,
             })
-          )
+         
+          
         );
-
-        results.forEach((result, i) => {
-          if (result.status === "rejected") {
-            console.error(`Failed to email ${absentEmployees[i].email}:`, result.reason);
-          }
-        });
-
-        return results.filter((r) => r.status === "fulfilled").length;
+      
+      
+        await Promise.all(emailPromises);
+        return emailPromises.length;
       });
     }
-
-    await Promise.all(emailPromises);
+    
+  
+    
     return {
       totalActive: activeEmployees.length,
       onLeave: onLeaveIds.length,
