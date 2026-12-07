@@ -185,7 +185,6 @@ const attendanceReminderCron = inngest.createFunction(
             console.error(`Failed to email ${absentEmployees[i].email}:`, result.reason);
           }
         });
-
         return results.filter((r) => r.status === "fulfilled").length;
       });
     }
