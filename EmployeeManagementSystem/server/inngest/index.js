@@ -179,7 +179,7 @@ const attendanceReminderCron = inngest.createFunction(
             })
           )
         );
-
+        
         results.forEach((result, i) => {
           if (result.status === "rejected") {
             console.error(`Failed to email ${absentEmployees[i].email}:`, result.reason);
@@ -190,7 +190,7 @@ const attendanceReminderCron = inngest.createFunction(
       });
     }
 
-    await Promise.all(emailPromises);
+    
     return {
       totalActive: activeEmployees.length,
       onLeave: onLeaveIds.length,
