@@ -157,35 +157,33 @@ const attendanceReminderCron = inngest.createFunction(
     );
 
     // Step 6: Send reminder emails to absent employees
-    let emailsSent = 0;
-    if (absentEmployees.length > 0) {
-      emailsSent = await step.run("send-reminder-emails", async () => {
-        const emailPromises = absentEmployees.map((emp) =>
-          //send Email
-          sendEmail({
-            to: emp.email,
-            subject: "Absent Reminder, please mark your attendance",
-            body: `<div style="max-width: 600px; font-family: Arial, sans-serif;">
-                <h2>Hi ${emp.firstName}, 👋</h2>
-                <p style="font-size: 16px;">We noticed you haven't marked your attendance yet today.</p>
-                <p style="font-size: 16px;">The deadline was <strong>11:30 AM</strong> and your attendance is still missing.</p>
-                <p style="font-size: 16px;">Please check in as soon as possible or contact your admin if you're facing any issues.</p>
-                <br />
-                <p style="font-size: 14px; color: #666;">Department: ${emp.department}</p>
-                <br />
-                <p style="font-size: 16px;">Best Regards,</p>
-                <p style="font-size: 16px;"><strong>QuickEMS</strong></p>
-              </div>`,
-            })
-         
-          
-        );
-      
-      
-        await Promise.all(emailPromises);
-        return emailPromises.length;
-      });
-    }
+   // Step 6: Send reminder emails to absent employees
+// The step always runs so it shows in the trace; it returns 0 if nobody is absent.
+const emailsSent = await step.run("send-reminder-emails", async () => {
+  if (absentEmployees.length === 0) return 0;
+
+  await Promise.all(
+    absentEmployees.map((emp) =>
+      sendEmail({
+        to: emp.email,
+        subject: "Absent Reminder, please mark your attendance",
+        body: `<div style="max-width: 600px; font-family: Arial, sans-serif;">
+            <h2>Hi ${emp.firstName}, 👋</h2>
+            <p style="font-size: 16px;">We noticed you haven't marked your attendance yet today.</p>
+            <p style="font-size: 16px;">The deadline was <strong>11:30 AM</strong> and your attendance is still missing.</p>
+            <p style="font-size: 16px;">Please check in as soon as possible or contact your admin if you're facing any issues.</p>
+            <br />
+            <p style="font-size: 14px; color: #666;">Department: ${emp.department}</p>
+            <br />
+            <p style="font-size: 16px;">Best Regards,</p>
+            <p style="font-size: 16px;"><strong>QuickEMS</strong></p>
+          </div>`,
+      })
+    )
+  );
+
+  return absentEmployees.length;
+});
     
   
     
