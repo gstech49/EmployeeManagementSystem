@@ -11,13 +11,14 @@ const transporter = createTransport({
   },
 });
 
-const sendEmail = async (to, subject, body) => {
+const sendEmail = async ({ to, subject, body }) => {
   const response = await transporter.sendMail({
     from: process.env.SENDER_EMAIL,
     to,
     subject,
     html: body,
   });
+  console.log("Email result:", response.messageId, "accepted:", response.accepted, "rejected:", response.rejected);
   return response;
 };
 
