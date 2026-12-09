@@ -119,7 +119,11 @@ const attendanceReminderCron = inngest.createFunction(
     const activeEmployees = await step.run("get-active-employees", async () => {
       const employees = await Employee.find({
         isDeleted: { $ne: true },
-        employeeStatus: "ACTIVE",
+        $or: [
+          { employeeStatus: { $regex: /^active$/i } },
+          { employeeStatus: { $exists: false } },
+          { employeeStatus: null },
+        ],
       }).lean();
 
       return employees.map((employee) => ({
