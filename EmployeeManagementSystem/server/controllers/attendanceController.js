@@ -1,8 +1,27 @@
-
-
 import { inngest } from "../inngest/index.js";
 import Attendance from "../models/Attendance.js";
 import Employee from "../models/Employee.js";
+
+// ---- NEW: Karachi timezone helpers ----
+const KARACHI = 'Asia/Karachi';
+
+// Returns midnight (00:00) of the current Karachi day as a Date
+const getDayStart = (d = new Date()) => {
+    const ymd = new Intl.DateTimeFormat('en-CA', { timeZone: KARACHI }).format(d); // YYYY-MM-DD
+    return new Date(`${ymd}T00:00:00+05:00`);
+};
+
+// Returns the hour (0-23) and minute in Karachi time
+const getHourMinute = (d = new Date()) => {
+    const parts = new Intl.DateTimeFormat('en-GB', {
+        timeZone: KARACHI, hour: '2-digit', minute: '2-digit', hourCycle: 'h23'
+    }).formatToParts(d);
+    return {
+        h: +parts.find(p => p.type === 'hour').value,
+        m: +parts.find(p => p.type === 'minute').value,
+    };
+};
+// ---- end of new helpers ----
 
 // Clock in/out for employee
 //POST /api/attendance
@@ -16,8 +35,8 @@ export const clockInOut = async (req, res) => {
         if(employee.isDeleted) {
             return res.status(403).json({ error: 'Your account is deactivated. You cannot clock in or out.' });
         }
-        const today = new Date();
-        today.setHours(0, 0, 0, 0); // Set to start of the day
+
+        const today = getDayStart(); // CHANGED: start of today in Karachi time
         const existingRecord = await Attendance.findOne({
              employeeId: employee._id, 
              date: today
@@ -25,7 +44,8 @@ export const clockInOut = async (req, res) => {
         const now = new Date();
         if (!existingRecord) {
             // No attendance record for today, create one and clock in
-           const isLate = now.getHours() >= 9 && now.getMinutes() > 0;
+            const { h, m } = getHourMinute(now); // NEW: hour and minute in Karachi time
+            const isLate = h > 9 || (h === 9 && m > 0); // CHANGED: late after 9:00 AM
             const newAttendance = await Attendance.create({
                 employeeId: employee._id,
                 date: today,
@@ -78,7 +98,7 @@ export const getAttendance = async (req, res) => {
         if(!employee) {
             return res.status(404).json({ error: 'Employee not found' });
         }
-        const limit = parseInt(req.query.limit || 30); // Default limit to 10 if not provided
+        const limit = parseInt(req.query.limit || 30); // Default limit is 30 if not provided
         const history = await Attendance.find({ employeeId: employee._id })
             .sort({ date: -1 })
             .limit(limit);
@@ -90,4 +110,3 @@ export const getAttendance = async (req, res) => {
         return res.status(500).json({ error: 'Failed to fetch attendance records' });
     }
 };
-
